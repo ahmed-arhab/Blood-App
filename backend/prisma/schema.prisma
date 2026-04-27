@@ -1,0 +1,135 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id                 String    @id @default(uuid()) @map("donor_id")
+  phoneNumber        String    @unique @map("phone_number")
+  fullName           String    @map("full_name")
+  dateOfBirth        DateTime  @map("date_of_birth")
+  bloodType          String    @map("blood_type")
+  gender             String
+  email              String?
+  password           String?
+  role               String    @default("donor")
+  address            String?
+  city               String?
+  state              String?
+  country            String?
+  healthCenterId     String?   @map("health_center_id")
+  healthCenter       HealthCenter? @relation(fields: [healthCenterId], references: [id])
+  lastDonationDate   DateTime? @map("last_donation_date")
+  totalDonations     Int       @default(0) @map("total_donations")
+  medicalHistory     Json?     @map("medical_history")
+  isActive           Boolean   @default(true) @map("is_active")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  donationRecords    DonationRecord[]
+  notifications      Notification[]
+
+  @@map("users")
+}
+
+model HealthCenter {
+  id                 String    @id @default(uuid()) @map("health_center_id")
+  name               String
+  address            String
+  city               String
+  state              String
+  country            String
+  contactPerson      String    @map("contact_person")
+  phoneNumber        String    @map("phone_number")
+  email              String
+  licenseNumber      String    @map("license_number")
+  bloodInventory     Json?     @map("blood_inventory")
+  isVerified         Boolean   @default(false) @map("is_verified")
+  createdAt          DateTime  @default(now()) @map("created_at")
+
+  users              User[]
+  officers           HealthCenterOfficer[]
+  donationRecords    DonationRecord[]
+  campaigns          Campaign[]
+
+  @@map("health_centers")
+}
+
+model HealthCenterOfficer {
+  id                 String    @id @default(uuid()) @map("officer_id")
+  healthCenterId     String    @map("health_center_id")
+  healthCenter       HealthCenter @relation(fields: [healthCenterId], references: [id])
+  fullName           String    @map("full_name")
+  email              String    @unique
+  phoneNumber        String?   @map("phone_number")
+  passwordHash       String    @map("password_hash")
+  role               String
+  permissions        Json?
+  lastLogin          DateTime? @map("last_login")
+  createdAt          DateTime  @default(now()) @map("created_at")
+
+  recordedDonations  DonationRecord[]
+  createdCampaigns   Campaign[]
+
+  @@map("health_center_officers")
+}
+
+model DonationRecord {
+  id                 String    @id @default(uuid()) @map("donation_id")
+  donorId            String    @map("donor_id")
+  donor              User      @relation(fields: [donorId], references: [id])
+  healthCenterId     String    @map("health_center_id")
+  healthCenter       HealthCenter @relation(fields: [healthCenterId], references: [id])
+  donationDate       DateTime  @map("donation_date")
+  bloodType          String    @map("blood_type")
+  unitsCollected     Float     @map("units_collected")
+  healthStatusBefore Json?     @map("health_status_before")
+  healthStatusAfter  Json?     @map("health_status_after")
+  donationType       String    @map("donation_type")
+  status             String
+  notes              String?
+  officerId          String    @map("officer_id")
+  officer            HealthCenterOfficer @relation(fields: [officerId], references: [id])
+  createdAt          DateTime  @default(now()) @map("created_at")
+
+  @@map("donation_records")
+}
+
+model Campaign {
+  id                 String    @id @default(uuid()) @map("campaign_id")
+  healthCenterId     String    @map("health_center_id")
+  healthCenter       HealthCenter @relation(fields: [healthCenterId], references: [id])
+  title              String
+  description        String
+  campaignType       String    @map("campaign_type")
+  location           String
+  startDate          DateTime  @map("start_date")
+  endDate            DateTime  @map("end_date")
+  targetUnits        Int       @map("target_units")
+  urgencyLevel       String    @map("urgency_level")
+  bloodTypesNeeded   Json      @map("blood_types_needed")
+  status             String
+  createdBy          String    @map("created_by")
+  officer            HealthCenterOfficer @relation(fields: [createdBy], references: [id])
+  createdAt          DateTime  @default(now()) @map("created_at")
+
+  @@map("campaigns")
+}
+
+model Notification {
+  id                 String    @id @default(uuid()) @map("notification_id")
+  userId             String    @map("user_id")
+  user               User      @relation(fields: [userId], references: [id])
+  type               String
+  title              String
+  message            String
+  campaignId         String?   @map("campaign_id")
+  isRead             Boolean   @default(false) @map("is_read")
+  createdAt          DateTime  @default(now()) @map("created_at")
+
+  @@map("notifications")
+}
